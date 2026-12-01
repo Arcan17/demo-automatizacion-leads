@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Lead {{ l.public_id }}{% endblock %}
+{% block content %}
+<p><a href="/">← Volver</a></p>
+<h1>{{ l.name }} <small>{{ l.public_id }}</small></h1>
+<dl>
+<dt>Negocio</dt><dd>{{ businesses[l.business] }}</dd>
+<dt>Fuente / fecha</dt><dd>{{ l.source }} · {{ l.created_at|cl }} (Chile)</dd>
+<dt>Contacto</dt><dd>{{ l.email }}{% if l.phone %} · {{ l.phone }}{% endif %}</dd>
+{% if l.subject %}<dt>Asunto</dt><dd>{{ l.subject }}</dd>{% endif %}
+<dt>Categoría / urgencia / sentimiento</dt><dd>{{ l.category }} · <span class="u-{{ l.urgency }}">{{ l.urgency }}</span> · {{ l.sentiment }} (clasificador: {{ l.classifier }})</dd>
+<dt>Resumen</dt><dd>{{ l.summary }}</dd>
+<dt>Próxima acción</dt><dd id="next-action"><strong>{{ l.next_action }}</strong></dd>
+{% if l.extra %}<dt>Datos detectados</dt><dd>{{ l.extra }}</dd>{% endif %}
+<dt>Mensaje original</dt><dd><pre>{{ l.raw_message }}</pre></dd>
+<dt>Estado</dt><dd><select id="status" data-id="{{ l.public_id }}">{% for s in statuses %}<option {{ 'selected' if l.status==s }}>{{ s }}</option>{% endfor %}</select> <span id="msg" class="small"></span></dd>
+</dl>
+<script src="/static/detail.js"></script>
+{% endblock %}

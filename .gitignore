@@ -1,0 +1,16 @@
+.venv
+.env
+__pycache__/
+*.pyc
+data/app.db
+.pytest_cache
+data/exports/*
+!data/exports/.gitkeep
+!data/exports/reportes/
+data/exports/reportes/*
+!data/exports/reportes/.gitkeep
+*service-account*.json
+
+# Specs internas (no se publican)
+SPEC.md
+CLAUDE.md

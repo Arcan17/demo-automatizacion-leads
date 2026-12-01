@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Acceso{% endblock %}
+{% block content %}
+<h1>Acceso al dashboard</h1>
+{% if blocked %}<p class="small" style="color:#9b1c1c">Demasiados intentos. Espera unos minutos.</p>{% elif error %}<p class="small" style="color:#9b1c1c">Contraseña incorrecta.</p>{% endif %}
+<form method="post" action="/login" class="stack"><label>Contraseña <input type="password" name="password" required autofocus></label><button>Entrar</button></form>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Formulario{% endblock %}
+{% block content %}
+<h1>{{ businesses[biz] }}</h1>
+<p>{% if biz == 'clinica' %}Recepción dental: cuéntanos qué necesitas y te responderemos.{% else %}Pedidos y cotizaciones: cuéntanos qué necesitas.{% endif %}</p>
+<form id="lead-form" class="stack">
+  <input type="hidden" name="business" value="{{ biz }}">
+  <label>Nombre <input name="name" required maxlength="120"></label>
+  <label>Correo <input name="email" type="email" required maxlength="200"></label>
+  <label>Teléfono (opcional) <input name="phone" maxlength="40"></label>
+  <label>Mensaje <textarea name="message" rows="5" required maxlength="5000"></textarea></label>
+  <button>Enviar</button>
+</form>
+<p id="result" role="status"></p>
+<script src="/static/form.js"></script>
+{% endblock %}
