@@ -7,7 +7,6 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-BusinessT = Literal["clinica", "hamburgueseria"]
 
 
 @dataclass
@@ -37,7 +36,17 @@ class LeadIn(BaseModel):
     email: str = Field(max_length=200)
     phone: str | None = Field(default=None, max_length=40)
     message: str = Field(min_length=1, max_length=5000)
-    business: BusinessT = "clinica"
+    business: str | None = Field(default=None, validate_default=True)
+
+    @field_validator("business")
+    @classmethod
+    def _business(cls, v: str | None) -> str:
+        from . import profiles
+        if v is None or v == "":
+            return profiles.default_id()
+        if v not in profiles.names():
+            raise ValueError("negocio inválido")
+        return v
 
     @field_validator("email")
     @classmethod

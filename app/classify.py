@@ -13,19 +13,14 @@ from .textutil import normalize
 
 log = logging.getLogger(__name__)
 
-COMMON = ["informacion", "reclamo", "otro"]
-TAXONOMY = {
-    "clinica": ["agenda", "informacion", "precios", "reclamo", "otro"],
-    "hamburgueseria": ["pedido_evento", "pedido_normal", "proveedor", "reclamo", "trabajo", "otro"],
-}
+from . import profiles
 
 COMPLAINT = r"(reclam\w*|queja\w*|frio|falto|enojad\w*|molest\w*|devolver|devolucion|no funciona|pesim\w*)"
-URGENT_CLINIC = r"(urgenci\w*|dolor|hoy|cupo hoy)"
 DAY_CUE = r"(hoy|manana|lunes|martes|miercoles|jueves|viernes|sabado|domingo|este fin de semana)"
 
 
 def allowed_categories(business: str) -> list[str]:
-    return TAXONOMY.get(business, COMMON + [])
+    return profiles.allowed_categories(business)
 
 
 def _has(text: str, pattern: str) -> bool:
@@ -46,72 +41,44 @@ def _trim(msg: str, n: int = 300) -> str:
     return msg if len(msg) <= n else msg[: n - 1].rstrip() + "…"
 
 
+def _rule_matches(rule: dict, t: str, raw: str, persons: int | None) -> bool:
+    if rule.get("min_persons") and not (persons and persons >= rule["min_persons"]):
+        return False
+    pats = rule.get("all", [])
+    if rule.get("or_question") and "?" in raw:
+        return all(_has(t, x) for x in pats[1:])
+    return bool(pats) and all(_has(t, x) for x in pats)
+
+
 def classify_rules(business: str, message: str, subject: str | None = None) -> Classification:
     raw = f"{subject or ''} {message}"
     t = normalize(raw)
-    extra: dict = {}
-    negative = _has(t, COMPLAINT)
+    prof = profiles.get(business) or profiles.get(profiles.default_id())
+    negative = _has(t, prof.get("complaint", COMPLAINT))
     sentiment = "negativo" if negative else ("positivo" if _has(t, r"(excelente|perfect\w*|felicit\w*|genial|encant\w*|muy buen\w*)") else "neutro")
     persons = _persons(t)
     day = re.search(rf"\b{DAY_CUE}\b", t)
+    extra: dict = {}
 
     if negative:
         category, urgency = "reclamo", "alta"
         action = "Contactar al cliente hoy para resolver el reclamo y registrar lo ocurrido."
         summary = f"Reclamo: {_trim(message, 220)}"
-    elif business == "hamburgueseria":
-        if _has(t, r"(personas|evento|cotizacion|catering|cumple\w*|empresa|invitados)") and persons and persons >= 10:
-            category = "pedido_evento"
-            urgency = "alta" if day else "media"
-            extra = {"personas": persons, **({"fecha": day.group(1)} if day else {})}
-            when = f" {day.group(1)}" if day else ""
-            summary = f"Evento{when}, {persons} personas, pide cotización de catering."
-            action = f"Cotizar catering para {persons} personas y responder hoy."
-        elif _has(t, r"(proveedor\w*|papas|suministro|distribuidor\w*)"):
-            category, urgency = "proveedor", "baja"
-            summary = f"Proveedor ofrece productos o servicios. {_trim(message, 200)}"
-            action = "Guardar el contacto; revisar cuando se evalúen proveedores."
-        elif _has(t, r"(trabajo|empleo|vacante\w*|curriculum|cv)"):
-            category, urgency = "trabajo", "baja"
-            summary = f"Consulta por trabajo. {_trim(message, 200)}"
-            action = "Responder con el proceso de postulación."
-        elif _has(t, r"(pedido|pedir|combo\w*|hamburguesa\w*|delivery|despacho)"):
-            category, urgency = "pedido_normal", "media"
-            summary = f"Pedido o consulta de pedido. {_trim(message, 200)}"
-            action = "Confirmar el pedido con el cliente."
-        elif _has(t, r"(horario\w*|direccion|donde|abren|menu|carta)"):
-            category, urgency = "informacion", "baja"
-            summary = f"Consulta de información. {_trim(message, 200)}"
-            action = "Responder con horario, dirección o carta."
-        else:
-            category, urgency = "otro", "baja"
-            summary = _trim(message, 250)
-            action = "Revisar manualmente."
-    else:  # clinica (y por defecto)
-        if _has(t, URGENT_CLINIC) and _has(t, r"(cupo\w*|urgenci\w*|dolor)"):
-            category, urgency = "agenda", "alta"
-            summary = "Solicita cupo de urgencia el mismo día; derivar a recepción."
-            action = "Derivar a recepción para revisar cupo de urgencia hoy."
-        elif _has(t, r"(valor\w*|precio\w*|cuanto\w*|cuesta\w*|costo\w*)"):
-            category, urgency = "precios", "baja"
-            summary = f"Consulta de precios o cobertura. {_trim(message, 220)}"
-            action = "Responder con valores referenciales y condiciones de previsión."
-        elif _has(t, r"(hora|cita|cupo\w*|agendar|reservar|limpieza)"):
-            category, urgency = "agenda", "media"
-            summary = f"Solicita hora. {_trim(message, 220)}"
-            action = "Escribir o llamar para ofrecer horas disponibles."
-        elif "?" in raw or _has(t, r"(consulta\w*|informacion|ortodoncia|como|que)"):
-            category, urgency = "informacion", "media"
-            summary = f"Consulta de información. {_trim(message, 220)}"
-            action = "Responder la consulta y ofrecer una evaluación."
-        else:
-            category, urgency = "otro", "baja"
-            summary = _trim(message, 250)
-            action = "Revisar manualmente."
-        if category in {"agenda", "precios"}:
-            m = re.search(r"\b(limpieza|blanqueamiento|ortodoncia|endodoncia|extraccion|implante\w*)\b", t)
-            if m:
-                extra["tratamiento"] = m.group(1)
+    else:
+        rule = next((r for r in prof["rules"] if _rule_matches(r, t, raw, persons)), prof["fallback"])
+        category, urgency = rule["category"], rule["urgency"]
+        if day and rule.get("urgency_if_day"):
+            urgency = rule["urgency_if_day"]
+        vals = {"persons": persons, "day": day.group(1) if day else None}
+        extra = {k: vals[v] for k, v in rule.get("capture", {}).items() if vals.get(v)}
+        fmt = {"msg": _trim(message, rule.get("trim", 220)), "persons": persons, "day": vals["day"],
+               "when": f" {vals['day']}" if vals["day"] else ""}
+        summary, action = rule["summary"].format(**fmt), rule["action"].format(**fmt)
+        for key, spec in prof["extract"].items():
+            if category in spec.get("categories", []):
+                m = re.search(rf"\b{spec['regex']}\b", t)
+                if m:
+                    extra[key] = m.group(1)
     return Classification(category, urgency, sentiment, summary, action, "rules", extra)
 
 
@@ -129,7 +96,7 @@ class LLMResult(BaseModel):
 
 SYSTEM = (
     "Eres un asistente que clasifica consultas de clientes de una pyme chilena FICTICIA. Responde en español de Chile. "
-    "No inventes datos que no estén en el mensaje. No des indicaciones médicas. Usa SOLO estas categorías: {cats}. "
+    "No inventes datos que no estén en el mensaje. {ctx} Usa SOLO estas categorías: {cats}. "
     "El resumen tiene 2-3 líneas máximo y next_action es una acción concreta para el equipo."
 )
 
@@ -142,6 +109,7 @@ def _llm_classify(business: str, message: str, subject: str | None) -> LLMResult
                      temperature=0).with_structured_output(LLMResult)
     prompt = ChatPromptTemplate.from_messages([("system", SYSTEM), ("human", "Negocio: {biz}\nAsunto: {subject}\nMensaje:\n{message}")])
     return (prompt | llm).invoke({"cats": ", ".join(allowed_categories(business)), "biz": business,
+                                  "ctx": (profiles.get(business) or {}).get("llm_context", ""),
                                   "subject": subject or "", "message": message})
 
 

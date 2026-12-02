@@ -15,7 +15,7 @@ from pydantic import ValidationError
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from . import config, db, export_sheets, ingest, notify_email, notify_telegram, scheduler, seed
+from . import config, db, export_sheets, ingest, notify_email, notify_telegram, profiles, scheduler, seed
 from .models import Lead
 from .report import run_daily_report
 from .schemas import LeadDraft, LeadIn, StatusIn
@@ -49,7 +49,7 @@ def create_app() -> FastAPI:
     templates = Jinja2Templates(directory=config.BASE_DIR / "templates")
     tz = ZoneInfo(config.timezone())
     templates.env.filters["cl"] = lambda d: d.replace(tzinfo=timezone.utc).astimezone(tz).strftime("%d-%m-%Y %H:%M") if d else ""
-    templates.env.globals.update(banner=config.FICTION_BANNER, businesses=config.BUSINESSES, statuses=config.STATUSES)
+    templates.env.globals.update(banner=config.FICTION_BANNER, businesses=profiles.names(), profiles=profiles.load_all(), statuses=config.STATUSES)
 
     def to_dict(l: Lead) -> dict:
         return {"public_id": l.public_id, "source": l.source, "business": l.business, "name": l.name,
@@ -189,8 +189,8 @@ def create_app() -> FastAPI:
         return {"public_id": public_id, "status": lead.status}
 
     @app.get("/form", response_class=HTMLResponse)
-    def form(request: Request, biz: str = "clinica"):
-        biz = biz if biz in config.BUSINESSES else "clinica"
+    def form(request: Request, biz: str = ""):
+        biz = biz if biz in profiles.names() else profiles.default_id()
         return templates.TemplateResponse(request, "form.html", {"biz": biz})
 
     @app.get("/simulate-email", response_class=HTMLResponse, dependencies=[Depends(require_dash)])

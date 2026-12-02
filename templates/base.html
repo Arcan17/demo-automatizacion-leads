@@ -8,7 +8,7 @@
 </head>
 <body>
 <div class="banner" role="alert"><strong>DATOS FICTICIOS.</strong> Estas empresas no existen. Los leads, correos y cifras son material de demostración.</div>
-<nav><a href="/">Dashboard</a><a href="/form">Formulario clínica</a><a href="/form?biz=hamburgueseria">Formulario hamburguesería</a><a href="/simulate-email">Simular correo</a></nav>
+<nav><a href="/">Dashboard</a>{% for k,pf in profiles.items() %}<a href="/form?biz={{ k }}">{{ pf.nav_label }}</a>{% endfor %}<a href="/simulate-email">Simular correo</a></nav>
 <main>{% block content %}{% endblock %}</main>
 </body>
 </html>

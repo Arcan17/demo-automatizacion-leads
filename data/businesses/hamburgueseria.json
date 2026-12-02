@@ -1,0 +1,88 @@
+{
+  "name": "Burger Bahía Ejemplo",
+  "form_intro": "Pedidos y cotizaciones: cuéntanos qué necesitas.",
+  "nav_label": "Formulario hamburguesería",
+  "detect": [
+    "burger",
+    "hamburg",
+    "catering",
+    "papas",
+    "pedido",
+    "evento"
+  ],
+  "categories": [
+    "pedido_evento",
+    "pedido_normal",
+    "proveedor",
+    "informacion",
+    "reclamo",
+    "trabajo",
+    "otro"
+  ],
+  "llm_context": "Hamburguesería con pedidos, eventos y catering.",
+  "rules": [
+    {
+      "category": "pedido_evento",
+      "urgency": "media",
+      "urgency_if_day": "alta",
+      "all": [
+        "(personas|evento|cotizacion|catering|cumple\\w*|empresa|invitados)"
+      ],
+      "min_persons": 10,
+      "capture": {
+        "personas": "persons",
+        "fecha": "day"
+      },
+      "summary": "Evento{when}, {persons} personas, pide cotización de catering.",
+      "action": "Cotizar catering para {persons} personas y responder hoy."
+    },
+    {
+      "category": "proveedor",
+      "urgency": "baja",
+      "all": [
+        "(proveedor\\w*|papas|suministro|distribuidor\\w*)"
+      ],
+      "summary": "Proveedor ofrece productos o servicios. {msg}",
+      "trim": 200,
+      "action": "Guardar el contacto; revisar cuando se evalúen proveedores."
+    },
+    {
+      "category": "trabajo",
+      "urgency": "baja",
+      "all": [
+        "(trabajo|empleo|vacante\\w*|curriculum|cv)"
+      ],
+      "summary": "Consulta por trabajo. {msg}",
+      "trim": 200,
+      "action": "Responder con el proceso de postulación."
+    },
+    {
+      "category": "pedido_normal",
+      "urgency": "media",
+      "all": [
+        "(pedido|pedir|combo\\w*|hamburguesa\\w*|delivery|despacho)"
+      ],
+      "summary": "Pedido o consulta de pedido. {msg}",
+      "trim": 200,
+      "action": "Confirmar el pedido con el cliente."
+    },
+    {
+      "category": "informacion",
+      "urgency": "baja",
+      "all": [
+        "(horario\\w*|direccion|donde|abren|menu|carta)"
+      ],
+      "summary": "Consulta de información. {msg}",
+      "trim": 200,
+      "action": "Responder con horario, dirección o carta."
+    }
+  ],
+  "fallback": {
+    "category": "otro",
+    "urgency": "baja",
+    "summary": "{msg}",
+    "trim": 250,
+    "action": "Revisar manualmente."
+  },
+  "extract": {}
+}

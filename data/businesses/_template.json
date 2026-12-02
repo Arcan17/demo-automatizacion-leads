@@ -1,0 +1,23 @@
+{
+  "name": "Nombre del Negocio Ejemplo",
+  "form_intro": "Texto que ve el cliente sobre el formulario.",
+  "nav_label": "Formulario Nombre",
+  "detect": ["palabra que identifica correos de este negocio"],
+  "categories": ["cotizacion", "consulta", "reclamo", "otro"],
+  "llm_context": "Una frase de contexto para el clasificador con IA (opcional).",
+  "rules": [
+    {
+      "category": "cotizacion", "urgency": "media", "urgency_if_day": "alta",
+      "all": ["(cotizacion|presupuesto|cuanto cuesta)"],
+      "summary": "Pide cotización. {msg}", "trim": 220,
+      "action": "Enviar cotización hoy."
+    },
+    {
+      "category": "consulta", "urgency": "baja", "all": ["(horario|donde|direccion)"], "or_question": true,
+      "summary": "Consulta general. {msg}", "trim": 220,
+      "action": "Responder la consulta."
+    }
+  ],
+  "fallback": {"category": "otro", "urgency": "baja", "summary": "{msg}", "trim": 250, "action": "Revisar manualmente."},
+  "extract": {}
+}

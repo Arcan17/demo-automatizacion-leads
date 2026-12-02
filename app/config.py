@@ -8,10 +8,6 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env", override=False)
 
-BUSINESSES = {
-    "clinica": "Clínica Dental Sonrisa Ejemplo",
-    "hamburgueseria": "Burger Bahía Ejemplo",
-}
 STATUSES = ["nuevo", "en_revision", "contactado", "descartado"]
 FICTION_BANNER = ("DATOS FICTICIOS. Estas empresas no existen. Los leads, correos y cifras son "
                   "material de demostración.")

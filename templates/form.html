@@ -2,7 +2,7 @@
 {% block title %}Formulario{% endblock %}
 {% block content %}
 <h1>{{ businesses[biz] }}</h1>
-<p>{% if biz == 'clinica' %}Recepción dental: cuéntanos qué necesitas y te responderemos.{% else %}Pedidos y cotizaciones: cuéntanos qué necesitas.{% endif %}</p>
+<p>{{ profiles[biz].form_intro }}</p>
 <form id="lead-form" class="stack">
   <input type="hidden" name="business" value="{{ biz }}">
   <label>Nombre <input name="name" required maxlength="120"></label>

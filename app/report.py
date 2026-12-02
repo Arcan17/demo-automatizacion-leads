@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import config, notify_email, notify_telegram
+from . import config, notify_email, notify_telegram, profiles
 from .models import Lead, ReportRun, utcnow
 
 log = logging.getLogger(__name__)
@@ -28,7 +28,7 @@ def build(session: Session, start: datetime, end: datetime) -> tuple[str, dict]:
            f"**Total de leads:** {len(leads)} · **Urgentes:** {len(urgent)}", "", "## Urgentes", ""]
     if urgent:
         for l in urgent:
-            out.append(f"- **{l.name}** ({config.BUSINESSES.get(l.business, l.business)}, {l.category}): "
+            out.append(f"- **{l.name}** ({profiles.names().get(l.business, l.business)}, {l.category}): "
                        f"{l.summary} → _{l.next_action}_ [{l.public_id}]")
     else:
         out.append("- Sin urgentes.")

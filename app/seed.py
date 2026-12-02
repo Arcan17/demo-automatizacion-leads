@@ -7,7 +7,7 @@ from datetime import timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import config, db
+from . import config, db, profiles
 from .models import Lead, utcnow
 
 SEEDS = config.BASE_DIR / "data" / "seeds"
@@ -33,7 +33,7 @@ def load_email_examples() -> list[dict]:
         head, _, body = p.read_text(encoding="utf-8").partition("\n\n")
         meta = {k.strip().lower(): v.strip() for k, _, v in (l.partition(":") for l in head.splitlines())}
         out.append({"id": p.stem, "from": meta.get("from", ""), "subject": meta.get("subject", ""),
-                    "business": meta.get("business", "clinica"), "text": body.strip()})
+                    "business": meta.get("business") or profiles.default_id(), "text": body.strip()})
     return out
 
 

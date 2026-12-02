@@ -8,7 +8,7 @@ from email.utils import parseaddr
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import classify, export_csv, export_sheets
+from . import classify, export_csv, export_sheets, profiles
 from .models import Lead
 from .schemas import EMAIL_RE, LeadDraft
 
@@ -32,8 +32,7 @@ def parse_sender(raw: str) -> tuple[str, str]:
 
 
 def guess_business(text: str) -> str:
-    t = text.lower()
-    return "hamburgueseria" if any(w in t for w in ("burger", "hamburg", "catering", "papas", "pedido", "evento")) else "clinica"
+    return profiles.guess(text)
 
 
 def draft_from_email(payload: dict) -> LeadDraft:
@@ -46,7 +45,7 @@ def draft_from_email(payload: dict) -> LeadDraft:
         raise ValueError("mensaje demasiado largo")
     name, addr = parse_sender(sender)
     biz = payload.get("business") or guess_business(f"{subject} {text}")
-    if biz not in ("clinica", "hamburgueseria"):
+    if biz not in profiles.names():
         raise ValueError("business inválido")
     return LeadDraft("email", biz, name, addr, text.strip(), subject=subject[:300] or None)
 

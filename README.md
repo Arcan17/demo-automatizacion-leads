@@ -105,3 +105,13 @@ USD 250–700 según alcance (CLP 950 = USD 1, referencial); mantención opciona
 ## Estructura
 
 `app/` (main, ingest, classify, report, scheduler, exports, notify_*) · `data/seeds/` · `templates/` · `static/` · `tests/`.
+
+## Cliente nuevo (solo cambia el contenido)
+
+Cada negocio es un archivo JSON en `data/businesses/` (reglas de clasificación, categorías, textos del formulario).
+
+1. Copia `data/businesses/_template.json` a `data/businesses/minegocio.json` (el nombre del archivo es el id).
+2. Edita nombre, categorías y reglas (`all` son expresiones regulares sobre el texto sin tildes). Un perfil inválido falla al arrancar con un error claro.
+3. El formulario queda en `/form?biz=minegocio`, aparece en el menú y en los filtros del dashboard. Con `OPENAI_API_KEY`, el clasificador LLM usa las mismas categorías.
+
+Para guardar los perfiles de un cliente fuera del repo: `BUSINESSES_DIR=/ruta`. `tests/test_new_client.py` cubre el flujo.

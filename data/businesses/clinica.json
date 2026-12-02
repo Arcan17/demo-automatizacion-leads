@@ -1,0 +1,74 @@
+{
+  "name": "Clínica Dental Sonrisa Ejemplo",
+  "default": true,
+  "form_intro": "Recepción dental: cuéntanos qué necesitas y te responderemos.",
+  "nav_label": "Formulario clínica",
+  "detect": [],
+  "categories": [
+    "agenda",
+    "informacion",
+    "precios",
+    "reclamo",
+    "otro"
+  ],
+  "llm_context": "Clínica dental. No des indicaciones médicas.",
+  "rules": [
+    {
+      "category": "agenda",
+      "urgency": "alta",
+      "all": [
+        "(urgenci\\w*|dolor|hoy|cupo hoy)",
+        "(cupo\\w*|urgenci\\w*|dolor)"
+      ],
+      "summary": "Solicita cupo de urgencia el mismo día; derivar a recepción.",
+      "action": "Derivar a recepción para revisar cupo de urgencia hoy."
+    },
+    {
+      "category": "precios",
+      "urgency": "baja",
+      "all": [
+        "(valor\\w*|precio\\w*|cuanto\\w*|cuesta\\w*|costo\\w*)"
+      ],
+      "summary": "Consulta de precios o cobertura. {msg}",
+      "trim": 220,
+      "action": "Responder con valores referenciales y condiciones de previsión."
+    },
+    {
+      "category": "agenda",
+      "urgency": "media",
+      "all": [
+        "(hora|cita|cupo\\w*|agendar|reservar|limpieza)"
+      ],
+      "summary": "Solicita hora. {msg}",
+      "trim": 220,
+      "action": "Escribir o llamar para ofrecer horas disponibles."
+    },
+    {
+      "category": "informacion",
+      "urgency": "media",
+      "all": [
+        "(consulta\\w*|informacion|ortodoncia|como|que)"
+      ],
+      "or_question": true,
+      "summary": "Consulta de información. {msg}",
+      "trim": 220,
+      "action": "Responder la consulta y ofrecer una evaluación."
+    }
+  ],
+  "fallback": {
+    "category": "otro",
+    "urgency": "baja",
+    "summary": "{msg}",
+    "trim": 250,
+    "action": "Revisar manualmente."
+  },
+  "extract": {
+    "tratamiento": {
+      "regex": "(limpieza|blanqueamiento|ortodoncia|endodoncia|extraccion|implante\\w*)",
+      "categories": [
+        "agenda",
+        "precios"
+      ]
+    }
+  }
+}
