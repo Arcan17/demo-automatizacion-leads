@@ -15,6 +15,7 @@ def _env(tmp_path, monkeypatch):
     monkeypatch.setenv("EXPORT_DIR", str(tmp_path / "exports"))
     monkeypatch.setenv("SCHEDULER_ENABLED", "0")
     monkeypatch.setenv("SEED_ON_EMPTY", "0")
+    monkeypatch.setenv("DEMO_ABIERTA", "1")  # las pruebas usan la demo abierta salvo que digan lo contrario
     for k in ("OPENAI_API_KEY", "GOOGLE_SERVICE_ACCOUNT_JSON", "GOOGLE_SHEET_ID", "SMTP_HOST", "SMTP_TO",
               "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "INBOUND_WEBHOOK_SECRET", "CRON_SECRET"):
         monkeypatch.delenv(k, raising=False)

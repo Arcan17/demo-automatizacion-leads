@@ -31,6 +31,14 @@ class NeedLogin(Exception):
     pass
 
 
+class PanelSinClave(Exception):
+    """No hay DASHBOARD_PASSWORD ni DEMO_ABIERTA=1: el panel no se sirve."""
+
+
+MENSAJE_SIN_CLAVE = ("Panel cerrado: defina DASHBOARD_PASSWORD. Solo para una demo local con datos "
+                     "ficticios puede usar DEMO_ABIERTA=1.")
+
+
 def create_app() -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -104,15 +112,24 @@ def create_app() -> FastAPI:
             return JSONResponse({"detail": "Se requiere iniciar sesión (DASHBOARD_PASSWORD)"}, status_code=401)
         return RedirectResponse("/login", status_code=303)
 
+    @app.exception_handler(PanelSinClave)
+    async def _panel_sin_clave(request: Request, exc: PanelSinClave):
+        if request.method != "GET" or request.url.path.startswith("/api"):
+            return JSONResponse({"detail": MENSAJE_SIN_CLAVE}, status_code=503)
+        return HTMLResponse(f"<!doctype html><html lang=\"es\"><title>Panel cerrado</title><h1>Panel cerrado</h1>"
+                            f"<p>{MENSAJE_SIN_CLAVE}</p></html>", status_code=503)
+
     def throttle(request: Request) -> None:
         if not api_limiter.hit(client_ip(request)):
             raise HTTPException(429, "Demasiadas solicitudes; intenta en un minuto")
 
     def require_dash(request: Request) -> None:
-        """Sin DASHBOARD_PASSWORD el dashboard queda abierto (modo demo con datos ficticios)."""
+        """Sin DASHBOARD_PASSWORD el panel solo se abre con DEMO_ABIERTA=1 (demo con datos ficticios)."""
         pw = config.env("DASHBOARD_PASSWORD")
         if not pw:
-            return
+            if config.demo_abierta():
+                return
+            raise PanelSinClave()
         ip = client_ip(request)
         if login_limiter.blocked(ip):
             raise HTTPException(429, "Demasiados intentos; espera unos minutos")
@@ -130,6 +147,7 @@ def create_app() -> FastAPI:
             return require_dash(request)
         if config.env("INBOUND_WEBHOOK_SECRET"):
             raise HTTPException(403, "Simulador desactivado: hay INBOUND_WEBHOOK_SECRET y no hay DASHBOARD_PASSWORD")
+        require_dash(request)  # sin clave: abierto solo con DEMO_ABIERTA=1
 
     @app.get("/login", response_class=HTMLResponse)
     def login_page(request: Request):
@@ -235,11 +253,10 @@ def create_app() -> FastAPI:
     def daily_report(request: Request, s: Session = Depends(db.get_db)):
         cron, pw = config.env("CRON_SECRET"), config.env("DASHBOARD_PASSWORD")
         header_ok = bool(cron) and hmac.compare_digest(request.headers.get("x-cron-secret", ""), cron)
-        if not header_ok and (cron or pw):
-            if pw:
-                require_dash(request)  # NeedLogin -> 401 JSON
-            else:
+        if not header_ok:
+            if cron and not pw:
                 raise HTTPException(401, "Secreto inválido")
+            require_dash(request)  # con clave: NeedLogin -> 401; sin clave ni DEMO_ABIERTA: 503
         if not scheduler._lock.acquire(blocking=False):
             raise HTTPException(409, "Ya hay un reporte en curso")
         try:

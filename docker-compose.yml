@@ -16,6 +16,8 @@ services:
       INBOUND_WEBHOOK_SECRET: ${INBOUND_WEBHOOK_SECRET:-}
       CRON_SECRET: ${CRON_SECRET:-}
       DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:-}
+      # Demo con datos ficticios: panel abierto. Con datos reales, DEMO_ABIERTA=0 y DASHBOARD_PASSWORD.
+      DEMO_ABIERTA: ${DEMO_ABIERTA:-1}
     volumes: ["exports:/srv/data/exports"]
     depends_on:
       db:

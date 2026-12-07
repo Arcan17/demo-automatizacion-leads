@@ -46,3 +46,12 @@ def int_env(name: str, default: int) -> int:
         return int(env(name, str(default)))
     except ValueError:
         return default
+
+
+def demo_abierta() -> bool:
+    """Panel sin contraseña SOLO si se pide explícitamente (demo con datos ficticios).
+
+    Sin DASHBOARD_PASSWORD y sin DEMO_ABIERTA=1 el panel queda cerrado (falla cerrado):
+    olvidar la variable en un despliegue con datos reales no debe dejarlos expuestos.
+    """
+    return flag("DEMO_ABIERTA")

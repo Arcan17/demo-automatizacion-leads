@@ -30,7 +30,7 @@ def test_sheets_mocked(seeded, monkeypatch):
 
     class WS:
         def clear(self): calls["cleared"] = True
-        def update(self, values, range_name): calls["rows"] = len(values)
+        def update(self, values, range_name, raw): calls["rows"], calls["raw"] = len(values), raw
 
     class SH:
         def worksheet(self, t): return WS()
@@ -43,3 +43,4 @@ def test_sheets_mocked(seeded, monkeypatch):
     with db.session_scope() as s:
         res = export_sheets.export_sheets(s)
     assert res["enabled"] and res["rows"] >= 6 and calls["cleared"]
+    assert calls["raw"] is True  # modo RAW: Sheets no evalúa textos del formulario como fórmulas

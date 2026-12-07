@@ -29,7 +29,9 @@ def export_sheets(session: Session) -> dict:
             ws = sh.add_worksheet(title=title, rows=1000, cols=len(COLUMNS))
         data = [COLUMNS] + [[r[c] for c in COLUMNS] for r in rows(session)]
         ws.clear()
-        ws.update(values=data, range_name="A1")
+        # raw=True (RAW): Sheets guarda el texto tal cual y nunca lo evalúa como fórmula.
+        # No se usa el apóstrofo del CSV porque en modo RAW quedaría visible en la celda.
+        ws.update(values=data, range_name="A1", raw=True)
         return {"enabled": True, "spreadsheet_id": config.env("GOOGLE_SHEET_ID"), "rows": len(data) - 1}
     except Exception as e:  # noqa: BLE001
         log.warning("Export a Sheets falló", exc_info=True)

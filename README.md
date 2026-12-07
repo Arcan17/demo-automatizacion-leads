@@ -18,13 +18,13 @@ Primera vez:
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python -m app.seed    # carga leads de ejemplo (o usa SEED_ON_EMPTY=1)
-uvicorn app.main:app --reload --port 8000
+DEMO_ABIERTA=1 uvicorn app.main:app --reload --port 8000
 ```
 
 Después (un comando):
 
 ```bash
-uvicorn app.main:app --reload --port 8000
+DEMO_ABIERTA=1 uvicorn app.main:app --reload --port 8000
 ```
 
 Docker (app + Postgres 16, con seeds):
@@ -49,7 +49,7 @@ Taxonomía: clínica `agenda, informacion, precios, reclamo, otro`; hamburgueser
 
 ## Exportación: CSV vs Google Sheets
 
-Cada lead nuevo reescribe `data/exports/leads.csv` (snapshot completo, idempotente); también con `POST /api/export` o el botón del dashboard. Si defines `GOOGLE_SERVICE_ACCOUNT_JSON` (ruta a un JSON **local**, nunca en el repo) y `GOOGLE_SHEET_ID`, se escribe además la pestaña `Leads`. Comparte la hoja con el correo de la cuenta de servicio.
+Cada lead nuevo reescribe `data/exports/leads.csv` (snapshot completo, idempotente); también con `POST /api/export` o el botón del dashboard. Los textos que empiezan con `=`, `+`, `-` o `@` se escriben con un apóstrofo delante para que Excel no los ejecute como fórmula (vienen del formulario público). Si defines `GOOGLE_SERVICE_ACCOUNT_JSON` (ruta a un JSON **local**, nunca en el repo) y `GOOGLE_SHEET_ID`, se escribe además la pestaña `Leads` en modo RAW (Sheets guarda el texto tal cual, sin evaluar fórmulas). Comparte la hoja con el correo de la cuenta de servicio.
 
 ## Reporte diario
 
@@ -81,10 +81,10 @@ SQLite temporal, sin red, sin API keys, sin Google ni SMTP (todo mockeado).
 ## Limitaciones
 
 - No es un CRM. No lee un buzón IMAP real: el correo entra por webhook (IMAP sería una ampliación).
-- Seguridad: **sin `DASHBOARD_PASSWORD` el dashboard, `/api/export`, `/api/stats` y el simulador quedan abiertos** (solo para demos con datos ficticios; defínela antes de usar datos reales). Con la variable, esas rutas piden login (cookie de sesión aleatoria de 8 h, `Secure` bajo HTTPS; 5 intentos fallidos bloquean la IP 5 min). El formulario público y el webhook de correo siguen abiertos pero limitados a 60 req/min por IP (`RATE_LIMIT_PER_MINUTE`, en memoria por proceso).
+- Seguridad: **el panel falla cerrado.** Sin `DASHBOARD_PASSWORD`, el dashboard, el detalle, `/api/export`, `/api/stats`, el simulador y el reporte manual responden 503 «Panel cerrado», salvo que se active a propósito `DEMO_ABIERTA=1` (solo para demos locales con datos ficticios; así lo hacen los comandos de arranque de arriba y `docker-compose.yml`). Con datos reales: defina `DASHBOARD_PASSWORD` y no use `DEMO_ABIERTA`. Con `DASHBOARD_PASSWORD`, esas rutas piden login (cookie de sesión aleatoria de 8 h, `Secure` bajo HTTPS; 5 intentos fallidos bloquean la IP 5 min). El formulario público y el webhook de correo siguen abiertos pero limitados a 60 req/min por IP (`RATE_LIMIT_PER_MINUTE`, en memoria por proceso).
 - Un solo proceso: el scheduler in-process no es multi-instancia.
 - El simulador de correo (`/api/simulate-email`) se desactiva (403) si defines `INBOUND_WEBHOOK_SECRET` sin `DASHBOARD_PASSWORD`; con contraseña, solo funciona con sesión iniciada.
-- `POST /api/jobs/daily-report` sin `CRON_SECRET` ni `DASHBOARD_PASSWORD` está abierto: cualquiera podría disparar correo/Telegram.
+- `POST /api/jobs/daily-report` sin `CRON_SECRET` ni `DASHBOARD_PASSWORD` solo responde con `DEMO_ABIERTA=1`; en ese modo cualquiera con acceso a la URL podría disparar correo/Telegram.
 
 ## Costos
 
