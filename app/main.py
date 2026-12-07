@@ -81,9 +81,13 @@ def create_app() -> FastAPI:
         week = today - timedelta(days=today.weekday())
         utc = lambda d: d.astimezone(timezone.utc).replace(tzinfo=None)  # noqa: E731
         cnt = lambda *w: s.scalar(select(func.count(Lead.id)).where(*w)) or 0  # noqa: E731
+        # Igual que el reporte: un posible duplicado no es un urgente nuevo más. Se filtra en Python
+        # (pocos registros) para no depender de funciones JSON distintas en SQLite y PostgreSQL.
+        urgentes = s.scalars(select(Lead.extra).where(Lead.urgency == "alta", Lead.status == "nuevo")).all()
+        urgent_new = sum(1 for e in urgentes if not (e or {}).get("posible_duplicado_de"))
         return {
             "total": cnt(), "today": cnt(Lead.created_at >= utc(today)), "week": cnt(Lead.created_at >= utc(week)),
-            "urgent_new": cnt(Lead.urgency == "alta", Lead.status == "nuevo"),
+            "urgent_new": urgent_new,
             "by_source": dict(s.execute(select(Lead.source, func.count()).group_by(Lead.source)).all()),
             "by_category": dict(s.execute(select(Lead.category, func.count()).group_by(Lead.category)).all()),
         }

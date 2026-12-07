@@ -115,3 +115,13 @@ def test_icono_de_pestana(client):
 
 def test_simulador_no_usa_innerhtml():
     assert "innerHTML" not in (RAIZ / "static" / "simulate.js").read_text(encoding="utf-8")
+
+
+def test_tarjeta_urgentes_nuevos_no_cuenta_duplicados(seeded):
+    antes = seeded.get("/api/stats").json()["urgent_new"]
+    pid = _crear(seeded, {**CAMILA, "from": "Camila Rojas <camila.rojas@example.com>"})  # repite a L-S007
+    with db.session_scope() as s:
+        assert s.scalar(select(Lead).where(Lead.public_id == pid)).extra["posible_duplicado_de"] == "L-S007"
+    assert seeded.get("/api/stats").json()["urgent_new"] == antes
+    otro = _crear(seeded, {**CAMILA, "from": "Otra Persona <otra@example.com>"})  # urgente nuevo de verdad
+    assert otro and seeded.get("/api/stats").json()["urgent_new"] == antes + 1
