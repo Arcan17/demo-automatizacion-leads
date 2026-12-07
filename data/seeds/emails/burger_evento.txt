@@ -1,4 +1,4 @@
-From: Camila Rojas <camila.rojas.ejemplo@correo.cl>
+From: Camila Rojas <camila.rojas@example.com>
 Subject: Cotización para cumple de 40 personas el viernes
 Business: hamburgueseria
 

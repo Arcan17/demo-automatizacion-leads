@@ -11,9 +11,10 @@
 <dt>Categoría / urgencia / sentimiento</dt><dd>{{ l.category }} · <span class="u-{{ l.urgency }}">{{ l.urgency }}</span> · {{ l.sentiment }} (clasificador: {{ l.classifier }})</dd>
 <dt>Resumen</dt><dd>{{ l.summary }}</dd>
 <dt>Próxima acción</dt><dd id="next-action"><strong>{{ l.next_action }}</strong></dd>
-{% if l.extra %}<dt>Datos detectados</dt><dd>{{ l.extra }}</dd>{% endif %}
+{% if l.extra and l.extra|legible %}<dt>Datos detectados</dt><dd>{{ l.extra|legible }}</dd>{% endif %}
+{% if l.extra and l.extra.posible_duplicado_de %}<dt>Posible duplicado</dt><dd>Misma persona y tema que <a href="/leads/{{ l.extra.posible_duplicado_de }}">{{ l.extra.posible_duplicado_de }}</a> en las últimas 24 h. Revise antes de responder dos veces.</dd>{% endif %}
 <dt>Mensaje original</dt><dd><pre>{{ l.raw_message }}</pre></dd>
-<dt>Estado</dt><dd><select id="status" data-id="{{ l.public_id }}">{% for s in statuses %}<option {{ 'selected' if l.status==s }}>{{ s }}</option>{% endfor %}</select> <span id="msg" class="small"></span></dd>
+<dt>Estado</dt><dd><select id="status" aria-label="Estado del lead" data-id="{{ l.public_id }}">{% for s in statuses %}<option {{ 'selected' if l.status==s }}>{{ s }}</option>{% endfor %}</select> <span id="msg" class="small"></span></dd>
 </dl>
 <script src="/static/detail.js"></script>
 {% endblock %}

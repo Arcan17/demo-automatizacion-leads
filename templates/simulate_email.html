@@ -5,7 +5,7 @@
 <p>Pega un correo o carga un ejemplo. Equivale a un webhook de un proveedor de correo.</p>
 <p>{% for e in examples %}<button type="button" class="ex" data-i="{{ loop.index0 }}">Cargar ejemplo: {{ e.id }}</button> {% endfor %}</p>
 <form id="mail-form" class="stack">
-  <label>De <input name="from" required placeholder="Nombre &lt;correo@ejemplo.cl&gt;"></label>
+  <label>De <input name="from" required placeholder="Nombre &lt;correo@example.com&gt;"></label>
   <label>Asunto <input name="subject"></label>
   <label>Negocio <select name="business">{% for k,n in businesses.items() %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></label>
   <label>Mensaje <textarea name="text" rows="8" required></textarea></label>

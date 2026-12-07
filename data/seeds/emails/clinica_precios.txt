@@ -1,4 +1,4 @@
-From: Diego Castro <diego.castro.ejemplo@correo.cl>
+From: Diego Castro <diego.castro@example.com>
 Subject: Precio blanqueamiento
 Business: clinica
 

@@ -5,6 +5,7 @@ import json
 import logging
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from fastapi import Depends, FastAPI, HTTPException, Request
@@ -57,6 +58,15 @@ def create_app() -> FastAPI:
     templates = Jinja2Templates(directory=config.BASE_DIR / "templates")
     tz = ZoneInfo(config.timezone())
     templates.env.filters["cl"] = lambda d: d.replace(tzinfo=timezone.utc).astimezone(tz).strftime("%d-%m-%Y %H:%M") if d else ""
+    def datos_legibles(extra: dict | None) -> str:
+        partes = []
+        for k, v in (extra or {}).items():
+            if k == "posible_duplicado_de":
+                continue
+            partes.append(f"{v} personas" if k == "personas" else f"{k.replace('_', ' ')}: {v}")
+        return " · ".join(partes)
+
+    templates.env.filters["legible"] = datos_legibles
     templates.env.globals.update(banner=config.FICTION_BANNER, businesses=profiles.names(), profiles=profiles.load_all(), statuses=config.STATUSES)
 
     def to_dict(l: Lead) -> dict:
@@ -264,7 +274,7 @@ def create_app() -> FastAPI:
         finally:
             scheduler._lock.release()
         return {"leads_count": run.leads_count, "urgent_count": run.urgent_count, "emailed": run.emailed,
-                "telegrammed": run.telegrammed, "artifact_path": run.artifact_path, "body_markdown": run.body_markdown}
+                "telegrammed": run.telegrammed, "artifact_path": _nombre_reporte(run.artifact_path), "body_markdown": run.body_markdown}
 
     @app.get("/api/stats", dependencies=[Depends(require_dash)])
     def api_stats(s: Session = Depends(db.get_db)):
@@ -278,6 +288,11 @@ def create_app() -> FastAPI:
                 "telegram_configured": notify_telegram.configured(), "leads": n}
 
     return app
+
+
+def _nombre_reporte(ruta: str | None) -> str | None:
+    """Solo 'reportes/AAAA-MM-DD.md': la ruta absoluta del servidor no se expone (queda en la base)."""
+    return f"reportes/{Path(ruta).name}" if ruta else None
 
 
 app = create_app()

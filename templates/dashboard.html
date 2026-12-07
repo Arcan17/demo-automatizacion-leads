@@ -3,7 +3,7 @@
 {% block content %}
 <h1>Central de leads</h1>
 <section class="cards">
-  <div class="card"><b>{{ stats.today }}</b><span>Hoy</span></div>
+  <div class="card"><b>{{ stats.today }}</b><span>Hoy (desde 00:00)</span></div>
   <div class="card"><b>{{ stats.week }}</b><span>Esta semana</span></div>
   <div class="card urgent"><b>{{ stats.urgent_new }}</b><span>Urgentes nuevos</span></div>
   <div class="card"><b>{{ stats.total }}</b><span>Total</span></div>
@@ -13,18 +13,18 @@
 <p class="actions"><button id="btn-export">Exportar ahora</button> <button id="btn-report">Generar reporte de ahora</button> <span id="msg" class="small"></span></p>
 <pre id="report" hidden></pre>
 <form method="get" class="filters">
-  <input name="q" value="{{ f.q }}" placeholder="Buscar nombre, correo o texto">
-  <select name="source"><option value="">Fuente</option>{% for v in ['form','email'] %}<option {{ 'selected' if f.source==v }}>{{ v }}</option>{% endfor %}</select>
-  <select name="business"><option value="">Negocio</option>{% for k,n in businesses.items() %}<option value="{{ k }}" {{ 'selected' if f.business==k }}>{{ n }}</option>{% endfor %}</select>
-  <select name="urgency"><option value="">Urgencia</option>{% for v in ['alta','media','baja'] %}<option {{ 'selected' if f.urgency==v }}>{{ v }}</option>{% endfor %}</select>
-  <select name="status"><option value="">Estado</option>{% for v in statuses %}<option {{ 'selected' if f.status==v }}>{{ v }}</option>{% endfor %}</select>
+  <input name="q" value="{{ f.q }}" placeholder="Buscar nombre, correo o texto" aria-label="Buscar por nombre, correo o texto">
+  <select name="source" aria-label="Filtrar por fuente"><option value="">Fuente</option>{% for v in ['form','email'] %}<option {{ 'selected' if f.source==v }}>{{ v }}</option>{% endfor %}</select>
+  <select name="business" aria-label="Filtrar por negocio"><option value="">Negocio</option>{% for k,n in businesses.items() %}<option value="{{ k }}" {{ 'selected' if f.business==k }}>{{ n }}</option>{% endfor %}</select>
+  <select name="urgency" aria-label="Filtrar por urgencia"><option value="">Urgencia</option>{% for v in ['alta','media','baja'] %}<option {{ 'selected' if f.urgency==v }}>{{ v }}</option>{% endfor %}</select>
+  <select name="status" aria-label="Filtrar por estado"><option value="">Estado</option>{% for v in statuses %}<option {{ 'selected' if f.status==v }}>{{ v }}</option>{% endfor %}</select>
   <button>Filtrar</button>
 </form>
 <table>
 <tr><th>ID</th><th>Fecha (Chile)</th><th>Fuente</th><th>Negocio</th><th>Nombre</th><th>Categoría</th><th>Urgencia</th><th>Estado</th><th>Resumen</th></tr>
 {% for l in leads %}
 <tr><td><a href="/leads/{{ l.public_id }}">{{ l.public_id }}</a></td><td>{{ l.created_at|cl }}</td><td>{{ l.source }}</td><td>{{ businesses[l.business] }}</td>
-<td>{{ l.name }}</td><td>{{ l.category }}</td><td class="u-{{ l.urgency }}">{{ l.urgency }}</td><td>{{ l.status }}</td><td>{{ l.summary[:110] }}</td></tr>
+<td>{{ l.name }}</td><td>{{ l.category }}</td><td class="u-{{ l.urgency }}">{{ l.urgency }}</td><td>{{ l.status }}</td><td>{{ l.summary[:110] }}{% if l.extra and l.extra.posible_duplicado_de %} <span class="small">(posible duplicado de {{ l.extra.posible_duplicado_de }})</span>{% endif %}</td></tr>
 {% else %}<tr><td colspan="9">Sin leads. Carga ejemplos con <code>python -m app.seed</code> o usa el formulario.</td></tr>{% endfor %}
 </table>
 <p class="small">{{ total }} leads · página {{ page }} de {{ pages }}

@@ -1,4 +1,4 @@
-From: Ventas Papas Ejemplo <ventas@papas-ejemplo.cl>
+From: Ventas Papas Ejemplo <ventas@papas.example>
 Subject: Propuesta de proveedor de papas
 Business: hamburgueseria
 

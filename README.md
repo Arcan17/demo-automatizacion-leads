@@ -53,7 +53,7 @@ Cada lead nuevo reescribe `data/exports/leads.csv` (snapshot completo, idempoten
 
 ## Reporte diario
 
-`POST /api/jobs/daily-report` (o el botón «Generar reporte de ahora») arma el digest de las **últimas 24 horas**: totales, urgentes con `next_action`, conteo por categoría y el resto de leads. Se guarda en `data/exports/reportes/YYYY-MM-DD.md` y en `report_runs`. Se envía por SMTP (STARTTLS) y/o Telegram solo si hay credenciales; si no, queda el archivo y el proceso no falla. Un job de APScheduler lo dispara a `DAILY_REPORT_HOUR:MINUTE` en `TIMEZONE` (default 09:00 America/Santiago).
+`POST /api/jobs/daily-report` (o el botón «Generar reporte de ahora») arma el digest de las **últimas 24 horas**: totales, urgentes con `next_action`, conteo por categoría y el resto de leads. Los leads descartados no cuentan como urgentes. Si la misma persona (mismo correo, sin distinguir mayúsculas) escribe otra vez al mismo negocio por la misma categoría dentro de 24 h, el lead nuevo queda marcado «posible duplicado de L-…» (en el panel y en el detalle) y el reporte lo lista aparte en vez de contarlo dos veces; nada se borra. Se guarda en `data/exports/reportes/YYYY-MM-DD.md` y en `report_runs` (la API devuelve solo `reportes/YYYY-MM-DD.md`, no la ruta del servidor). Se envía por SMTP (STARTTLS) y/o Telegram solo si hay credenciales; si no, queda el archivo y el proceso no falla. Un job de APScheduler lo dispara a `DAILY_REPORT_HOUR:MINUTE` en `TIMEZONE` (default 09:00 America/Santiago).
 
 **Trampa del free tier:** si el servicio se duerme (p. ej. Render free), el scheduler in-process no corre. Opciones: usar el botón manual, un cron externo (cron-job.org) que haga `POST /api/jobs/daily-report` con el header `X-Cron-Secret` (variable `CRON_SECRET`), o un plan que no duerma.
 
@@ -81,6 +81,7 @@ SQLite temporal, sin red, sin API keys, sin Google ni SMTP (todo mockeado).
 ## Limitaciones
 
 - No es un CRM. No lee un buzón IMAP real: el correo entra por webhook (IMAP sería una ampliación).
+- Duplicados: la marca es una ayuda, no una regla (una persona puede pedir dos eventos distintos). La tarjeta «Urgentes nuevos» del panel todavía cuenta también los marcados como posible duplicado; el reporte no.
 - Seguridad: **el panel falla cerrado.** Sin `DASHBOARD_PASSWORD`, el dashboard, el detalle, `/api/export`, `/api/stats`, el simulador y el reporte manual responden 503 «Panel cerrado», salvo que se active a propósito `DEMO_ABIERTA=1` (solo para demos locales con datos ficticios; así lo hacen los comandos de arranque de arriba y `docker-compose.yml`). Con datos reales: defina `DASHBOARD_PASSWORD` y no use `DEMO_ABIERTA`. Con `DASHBOARD_PASSWORD`, esas rutas piden login (cookie de sesión aleatoria de 8 h, `Secure` bajo HTTPS; 5 intentos fallidos bloquean la IP 5 min). El formulario público y el webhook de correo siguen abiertos pero limitados a 60 req/min por IP (`RATE_LIMIT_PER_MINUTE`, en memoria por proceso).
 - Un solo proceso: el scheduler in-process no es multi-instancia.
 - El simulador de correo (`/api/simulate-email`) se desactiva (403) si defines `INBOUND_WEBHOOK_SECRET` sin `DASHBOARD_PASSWORD`; con contraseña, solo funciona con sesión iniciada.

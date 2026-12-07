@@ -10,5 +10,5 @@ document.getElementById("btn-report").onclick = async () => {
   const pre = document.getElementById("report");
   pre.hidden = false;
   pre.textContent = j.body_markdown;
-  msg.textContent = (j.emailed || j.telegrammed ? "Enviado. " : "Guardado en " ) + (j.emailed || j.telegrammed ? "" : j.artifact_path);
+  msg.textContent = j.emailed || j.telegrammed ? "Enviado." : "Guardado como " + j.artifact_path;
 };

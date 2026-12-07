@@ -1,4 +1,4 @@
-From: Tomás Vega <tomas.vega.ejemplo@correo.cl>
+From: Tomás Vega <tomas.vega@example.com>
 Subject: Reclamo por mi pedido de anoche
 Business: hamburgueseria
 

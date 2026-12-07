@@ -1,4 +1,4 @@
-From: Sofía Núñez <sofia.nunez.ejemplo@correo.cl>
+From: Sofía Núñez <sofia.nunez@example.com>
 Subject: Solicitud de hora
 Business: clinica
 
